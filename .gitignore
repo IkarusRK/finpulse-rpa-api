@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Generated RPA artifacts & logs
+artifacts/
+reports/
+logs/
+*.log
+*.xlsx
+*.png
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

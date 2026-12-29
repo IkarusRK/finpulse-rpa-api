@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: finpulse-postgres
+    environment:
+      POSTGRES_USER: finpulse
+      POSTGRES_PASSWORD: finpulse_dev_password
+      POSTGRES_DB: finpulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finpulse -d finpulse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: finpulse-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_BACKEND: postgres
+      DATABASE_URL: postgresql://finpulse:finpulse_dev_password@postgres:5432/finpulse
+      API_KEYS: ${API_KEYS:-finpulse_demo_key_readonly,finpulse_demo_key_admin}
+      RATE_LIMIT_CAPACITY: 120
+      RATE_LIMIT_REFILL_PER_SECOND: 5.0
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts
+    restart: unless-stopped
+
+  # Execute sob demanda: docker compose --profile rpa run --rm rpa-worker
+  rpa-worker:
+    build: .
+    container_name: finpulse-rpa-worker
+    profiles: ["rpa"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_BACKEND: postgres
+      DATABASE_URL: postgresql://finpulse:finpulse_dev_password@postgres:5432/finpulse
+      RPA_OUTPUT_DIR: /app/artifacts
+    volumes:
+      - ./artifacts:/app/artifacts
+    command: ["python", "-m", "finpulse.rpa.runner"]
+
+volumes:
+  pg_data:
